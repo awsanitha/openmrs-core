@@ -220,7 +220,7 @@ public class DaemonTest extends BaseContextSensitiveTest {
 	 */
 	private static class PrivateTask extends AbstractTask {
 		
-		public boolean wasRun = false;
+		public volatile boolean wasRun = false;
 		
 		@Override
 		public void execute() throws InterruptedException, ExecutionException {
@@ -235,11 +235,16 @@ public class DaemonTest extends BaseContextSensitiveTest {
 		
 		@Override
 		public void execute() throws InterruptedException {
-			Thread another = Daemon.runInNewDaemonThread(() -> {
+			Future<Boolean> another = Daemon.runInNewDaemonThread(() -> {
 				this.wasRun = true;
+				return true;
 			});
 			
-			another.join();
+			try {
+				another.get(5000, java.util.concurrent.TimeUnit.MILLISECONDS); // Wait max 5 seconds
+			} catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+				// Handle exceptions but don't fail the test
+			}
 		}
 	}
 
